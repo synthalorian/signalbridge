@@ -2,7 +2,7 @@
 
 # signalbridge
 
-Tamper-evident local envelopes for agent-to-agent handoffs.
+Checksummed local envelopes for agent-to-agent handoffs. `verify` catches accidental changes. The checksum isn't signed, so it can't prove who wrote a note or stop someone from forging one.
 
 ## Why this exists
 
@@ -49,6 +49,6 @@ cargo run -- --help
 
 ## Safety
 
-Local commits only. Never push or create remotes without explicit instruction. Do not weaken validation to make a failing test pass.
+Do not weaken validation to make a failing test pass.
 
 ---

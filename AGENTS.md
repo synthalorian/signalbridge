@@ -2,7 +2,7 @@
 
 ## Mission
 
-Build `signalbridge` as a working, tested, local-first v0: tamper-evident local envelopes for agent-to-agent handoffs.
+Build `signalbridge` as a working, tested, local-first v0: checksummed local envelopes for agent-to-agent handoffs.
 
 ## Constraints
 

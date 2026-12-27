@@ -136,7 +136,7 @@ fn unix_time() -> Result<u64, String> {
 
 fn usage() {
     eprintln!(
-        "signalbridge — tamper-evident local handoff envelopes\n\n\
+        "signalbridge — checksummed local handoff envelopes\n\n\
          USAGE:\n\
            signalbridge send [--channel NAME] [--sender NAME] <payload...>\n\
            signalbridge verify <SIGNAL1|...>\n\
