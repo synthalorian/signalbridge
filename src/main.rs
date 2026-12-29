@@ -91,6 +91,9 @@ fn decode(line: &str) -> Result<Envelope, String> {
     let timestamp = parts[1]
         .parse::<u64>()
         .map_err(|_| "timestamp must be an unsigned integer".to_string())?;
+    if parts[1] != timestamp.to_string() {
+        return Err("timestamp must use canonical decimal notation".to_string());
+    }
     let envelope = Envelope {
         timestamp,
         id: parts[2].to_string(),
@@ -249,5 +252,15 @@ mod tests {
     fn rejects_wrong_version() {
         let error = decode("SIGNAL2|1|x|a|b|c|d").unwrap_err();
         assert!(error.contains("unsupported envelope version"));
+    }
+
+    #[test]
+    fn rejects_non_canonical_timestamps() {
+        let encoded = encode(&mint(1, "ops", "synth", "safe"));
+        let suffix = encoded.strip_prefix("SIGNAL1|1|").unwrap();
+        for timestamp in ["0001", "+1"] {
+            let error = decode(&format!("SIGNAL1|{timestamp}|{suffix}")).unwrap_err();
+            assert_eq!(error, "timestamp must use canonical decimal notation");
+        }
     }
 }
