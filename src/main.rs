@@ -39,6 +39,9 @@ fn unescape_field(value: &str) -> Result<String, String> {
     let mut out = String::new();
     let mut chars = value.chars();
     while let Some(ch) = chars.next() {
+        if ch == '\n' || ch == '\r' {
+            return Err("line breaks in fields must be escaped".to_string());
+        }
         if ch != '%' {
             out.push(ch);
             continue;
@@ -301,5 +304,14 @@ mod tests {
             run_with_args(&args).unwrap_err(),
             "tail accepts only one log path"
         );
+    }
+
+    #[test]
+    fn rejects_literal_line_breaks_in_fields() {
+        let encoded = encode(&mint(1, "ops", "synth", "safe\nnext\rline"));
+        for (escaped, literal) in [("%0A", "\n"), ("%0D", "\r")] {
+            let error = decode(&encoded.replace(escaped, literal)).unwrap_err();
+            assert_eq!(error, "line breaks in fields must be escaped");
+        }
     }
 }
