@@ -201,7 +201,13 @@ fn run_tail(path: &str) -> Result<(), String> {
 }
 
 fn run() -> Result<(), String> {
-    let args: Vec<String> = env::args().skip(1).collect();
+    let args = env::args_os()
+        .skip(1)
+        .map(|arg| {
+            arg.into_string()
+                .map_err(|_| "command-line arguments must be valid Unicode".to_string())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     run_with_args(&args)
 }
 
