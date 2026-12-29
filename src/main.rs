@@ -199,15 +199,28 @@ fn run_tail(path: &str) -> Result<(), String> {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
+    run_with_args(&args)
+}
+
+fn run_with_args(args: &[String]) -> Result<(), String> {
     match args.first().map(String::as_str) {
         Some("send") => run_send(&args[1..]),
         Some("verify") => {
             let line = args.get(1).ok_or("verify requires an envelope")?;
+            if args.len() > 2 {
+                return Err("verify accepts only one envelope".to_string());
+            }
             let envelope = decode(line)?;
             println!("VALID {} #{} from {}", envelope.channel, envelope.id, envelope.sender);
             Ok(())
         }
-        Some("tail") => run_tail(args.get(1).ok_or("tail requires a log path")?),
+        Some("tail") => {
+            let path = args.get(1).ok_or("tail requires a log path")?;
+            if args.len() > 2 {
+                return Err("tail accepts only one log path".to_string());
+            }
+            run_tail(path)
+        }
         Some("--help") | Some("-h") | None => {
             usage();
             Ok(())
@@ -262,5 +275,31 @@ mod tests {
             let error = decode(&format!("SIGNAL1|{timestamp}|{suffix}")).unwrap_err();
             assert_eq!(error, "timestamp must use canonical decimal notation");
         }
+    }
+
+    #[test]
+    fn rejects_extra_verify_arguments() {
+        let args = vec![
+            "verify".to_string(),
+            encode(&mint(1, "ops", "synth", "safe")),
+            "ignored".to_string(),
+        ];
+        assert_eq!(
+            run_with_args(&args).unwrap_err(),
+            "verify accepts only one envelope"
+        );
+    }
+
+    #[test]
+    fn rejects_extra_tail_arguments_before_reading() {
+        let args = vec![
+            "tail".to_string(),
+            "missing.log".to_string(),
+            "ignored".to_string(),
+        ];
+        assert_eq!(
+            run_with_args(&args).unwrap_err(),
+            "tail accepts only one log path"
+        );
     }
 }
