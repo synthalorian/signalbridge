@@ -84,10 +84,12 @@ fn encode(envelope: &Envelope) -> String {
 }
 
 fn decode(line: &str) -> Result<Envelope, String> {
-    let parts: Vec<&str> = line.trim().split('|').collect();
-    if parts.len() != 7 {
-        return Err(format!("expected 7 SIGNAL1 fields, got {}", parts.len()));
+    let line = line.trim();
+    let field_count = line.split('|').count();
+    if field_count != 7 {
+        return Err(format!("expected 7 SIGNAL1 fields, got {field_count}"));
     }
+    let parts: Vec<&str> = line.split('|').collect();
     if parts[0] != VERSION {
         return Err(format!("unsupported envelope version {}", parts[0]));
     }
@@ -251,7 +253,7 @@ mod tests {
 
     #[test]
     fn escaped_fields_round_trip() {
-        let original = "ops|night\n100% sure\r";
+        let original = "ops|夜\n100% sure\r🦀";
         assert_eq!(unescape_field(&escape_field(original)).unwrap(), original);
     }
 
@@ -319,5 +321,21 @@ mod tests {
             let error = decode(&encoded.replace(escaped, literal)).unwrap_err();
             assert_eq!(error, "line breaks in fields must be escaped");
         }
+    }
+
+    #[test]
+    fn rejects_invalid_percent_escapes() {
+        for value in ["%", "%2", "%00", "%7c"] {
+            assert!(unescape_field(value).is_err(), "accepted {value:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_oversized_field_lists() {
+        let line = format!("SIGNAL1{}", "|".repeat(65_536));
+        assert_eq!(
+            decode(&line).unwrap_err(),
+            "expected 7 SIGNAL1 fields, got 65537"
+        );
     }
 }
